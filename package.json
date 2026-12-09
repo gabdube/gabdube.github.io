@@ -1,8 +1,8 @@
 {
-    "devDependencies": {
-        "@rollup/plugin-typescript": "^11.1.6",
-        "rollup": "^4.18.0",
-        "tslib": "^2.6.3",
-        "typescript": "^5.5.3"
+    "scripts": {
+        "build": "bun build ./articles/navmesh_pathfinding/ts_src/navmesh_pathfinding.ts --outfile ./articles/navmesh_pathfinding/release/navmesh_pathfinding.js --target browser --format esm",
+        "build:retained-gui": "bun build ./articles/retained_gui/engine_src/retained_gui.ts --outfile ./articles/retained_gui/release/engine.js --target browser --format esm",
+        "build:all": "bun run build && bun run build:retained-gui",
+        "watch": "bun build ./articles/navmesh_pathfinding/ts_src/navmesh_pathfinding.ts --outfile ./articles/navmesh_pathfinding/release/navmesh_pathfinding.js --target browser --format esm --watch & bun build ./articles/retained_gui/engine_src/retained_gui.ts --outfile ./articles/retained_gui/release/engine.js --target browser --format esm --watch"
     }
 }

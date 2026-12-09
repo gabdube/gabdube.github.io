@@ -2,7 +2,8 @@ override SLUG_EVENODD: bool = false;
 override SLUG_WEIGHT: bool = true;
 
 struct GlobalParams {
-    mvp: mat3x3<f32>, 
+    mvp: mat3x3<f32>,
+    half_pixel_layout: f32,
 };
 
 struct GlyphInfo {
@@ -13,7 +14,7 @@ struct GlyphInfo {
 
 @group(0) @binding(0) var<uniform> params: GlobalParams;
 
-// The font curves. Each curve being 3 control point
+// The font curves. Each curve has 3 control points
 @group(1) @binding(0) var<storage, read> curves: array<array<vec2<f32>, 3>>;
 
 // The font curve indices
@@ -43,8 +44,10 @@ struct FragmentOutput {
 fn vertex_main(attrib: VertexInput) -> VertexStruct {
     var vertex: VertexStruct;
     
-    // Vertex positions
-    let transformed = params.mvp * vec3<f32>(attrib.pos.xy, 1.0);
+    // Glyph Y points up and layout Y points down.
+    let corner = sign(attrib.pos.zw) * vec2<f32>(1.0, -1.0);
+    let position = attrib.pos.xy + corner * params.half_pixel_layout;
+    let transformed = params.mvp * vec3<f32>(position, 1.0);
     vertex.positions = vec4<f32>(transformed.x, transformed.y, 0.0, transformed.z);
 
     // Glyph texture coordinates
@@ -53,7 +56,7 @@ fn vertex_main(attrib: VertexInput) -> VertexStruct {
     let glyph_v = extractBits(data0, 0u, 16u);
 
     vertex.color = attrib.color;
-    vertex.positions_em = vec2(f32(glyph_u), f32(glyph_v));
+    vertex.positions_em = vec2(f32(glyph_u), f32(glyph_v)) + attrib.pos.zw * params.half_pixel_layout;
     vertex.glyph_index = attrib.glyph.y;
 
     return vertex;
@@ -133,7 +136,7 @@ fn CalcCoverage(xcov: f32, ycov: f32, xwgt: f32, ywgt: f32, flags: i32) -> f32 {
 }
 
 
-/// Returns the curve indice range from the glyph data at the current band
+/// Returns the curve index range from the glyph data at the current band
 fn fetchCurveIndicesRange(positions_em: vec2f, glyph_index: u32) -> vec4<u32> {
     const band_count = 8;
 
@@ -179,7 +182,7 @@ fn SlugRender(render_coord: vec2<f32>, curve_indices_range: vec4<u32>) -> f32 {
     for (curve_index_offset = 0; curve_index_offset < hband_count; curve_index_offset++) {
         // Fetch the three 2D control points for the current curve from the curve texture.
         // Subtracting the render coordinates makes the curve relative to the sample position. 
-        // The quadratic Bézier curveC(t) is given by
+        // The quadratic Bézier curve C(t) is given by
         //
         //     C(t) = (1 - t)^2 p1 + 2t(1 - t) p2 + t^2 p3
         let curve = curves[curve_indices[hband_base + curve_index_offset]];

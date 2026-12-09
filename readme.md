@@ -6,20 +6,11 @@ https://gabdube.github.io/
 
 ## Useful commands
 
-Building a demo from source (replace "retained_gui" by the right folder)
-
-```
-cd articles/retained_gui/client_src 
-wasm-pack build --out-dir ../build --target web
-cp ../build/retained_gui.js ../release/
-cp ../build/retained_gui_bg.wasm ../release/
-```
-
 Compiling the typescript source of a demo
 
 ```
-npm install
-npx rollup --config rollup.config.mjs --watch
+bun install
+bun run watch
 ```
 
 Starting the local server
